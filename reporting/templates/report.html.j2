@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHANTOM-X Security Report — {{ result.target.domain }}</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1e2530;
+    --border: #30363d;
+    --accent: #00ff9d;
+    --accent2: #0ea5e9;
+    --critical: #ef4444;
+    --high: #f97316;
+    --medium: #eab308;
+    --low: #3b82f6;
+    --info: #6b7280;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --font: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.6; }
+
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0a1628 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(0,255,157,0.02) 30px, rgba(0,255,157,0.02) 31px);
+    pointer-events: none;
+  }
+  .logo { font-size: 36px; font-weight: 900; letter-spacing: 6px; color: var(--accent); text-shadow: 0 0 30px rgba(0,255,157,0.4); }
+  .tagline { color: var(--text2); margin-top: 4px; letter-spacing: 2px; font-size: 11px; text-transform: uppercase; }
+  .header-meta { margin-top: 24px; display: flex; gap: 40px; flex-wrap: wrap; }
+  .meta-item { display: flex; flex-direction: column; gap: 4px; }
+  .meta-label { color: var(--text2); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .meta-value { color: var(--accent); font-size: 14px; font-weight: 700; }
+
+  .risk-badge {
+    position: absolute; right: 40px; top: 40px;
+    width: 90px; height: 90px; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 3px solid;
+  }
+  .risk-badge.critical { border-color: var(--critical); background: rgba(239,68,68,0.1); }
+  .risk-badge.high { border-color: var(--high); background: rgba(249,115,22,0.1); }
+  .risk-badge.medium { border-color: var(--medium); background: rgba(234,179,8,0.1); }
+  .risk-badge.low { border-color: var(--low); background: rgba(59,130,246,0.1); }
+  .risk-badge-score { font-size: 22px; font-weight: 900; }
+  .risk-badge-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 40px; }
+
+  .section { margin-bottom: 40px; }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 3px;
+    color: var(--accent2); border-bottom: 1px solid var(--border);
+    padding-bottom: 12px; margin-bottom: 20px;
+  }
+  .section-title::before { content: '▸ '; opacity: 0.5; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 20px; text-align: center;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent2); }
+  .stat-number { font-size: 32px; font-weight: 900; color: var(--accent); }
+  .stat-label { color: var(--text2); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+  .sev-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+  .sev-card { background: var(--surface); border-radius: 8px; padding: 16px; text-align: center; border: 1px solid var(--border); }
+  .sev-count { font-size: 28px; font-weight: 900; }
+  .sev-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .sev-card.critical .sev-count { color: var(--critical); }
+  .sev-card.high .sev-count { color: var(--high); }
+  .sev-card.medium .sev-count { color: var(--medium); }
+  .sev-card.low .sev-count { color: var(--low); }
+  .sev-card.info .sev-count { color: var(--info); }
+
+  .vuln-list { display: flex; flex-direction: column; gap: 12px; }
+  .vuln-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 16px 20px;
+    border-left: 4px solid;
+    transition: transform 0.1s;
+  }
+  .vuln-card:hover { transform: translateX(4px); }
+  .vuln-card.critical { border-left-color: var(--critical); }
+  .vuln-card.high { border-left-color: var(--high); }
+  .vuln-card.medium { border-left-color: var(--medium); }
+  .vuln-card.low { border-left-color: var(--low); }
+  .vuln-card.info { border-left-color: var(--info); }
+  .vuln-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .vuln-title { font-size: 14px; font-weight: 700; flex: 1; }
+  .badge {
+    padding: 3px 10px; border-radius: 20px; font-size: 10px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .badge.critical { background: rgba(239,68,68,0.2); color: var(--critical); border: 1px solid var(--critical); }
+  .badge.high { background: rgba(249,115,22,0.2); color: var(--high); border: 1px solid var(--high); }
+  .badge.medium { background: rgba(234,179,8,0.2); color: var(--medium); border: 1px solid var(--medium); }
+  .badge.low { background: rgba(59,130,246,0.2); color: var(--low); border: 1px solid var(--low); }
+  .badge.info { background: rgba(107,114,128,0.2); color: var(--info); border: 1px solid var(--info); }
+  .vuln-url { color: var(--text2); font-size: 11px; word-break: break-all; margin-bottom: 8px; }
+  .vuln-desc { color: var(--text2); font-size: 12px; margin-bottom: 8px; }
+  .vuln-detail { background: var(--surface2); border-radius: 4px; padding: 8px 12px; margin-bottom: 6px; }
+  .vuln-detail-label { color: var(--accent2); font-size: 10px; text-transform: uppercase; margin-bottom: 2px; }
+  .vuln-detail-value { font-size: 12px; word-break: break-all; }
+  .cvss-score { font-weight: 700; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .tag {
+    background: rgba(14,165,233,0.1); color: var(--accent2);
+    padding: 2px 8px; border-radius: 12px; font-size: 10px;
+    border: 1px solid rgba(14,165,233,0.3);
+  }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--surface); color: var(--text2); font-size: 10px; text-transform: uppercase;
+       letter-spacing: 1px; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid rgba(48,54,61,0.5); font-size: 12px; word-break: break-all; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .alive-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .alive-dot.yes { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .alive-dot.no { background: var(--info); }
+
+  .tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .tech-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .tech-icon { width: 32px; height: 32px; border-radius: 6px; background: rgba(14,165,233,0.2);
+               display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .tech-name { font-weight: 700; font-size: 13px; }
+  .tech-version { color: var(--text2); font-size: 11px; }
+  .tech-category { color: var(--accent2); font-size: 10px; text-transform: uppercase; margin-top: 2px; }
+  .confidence-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; }
+  .confidence-fill { height: 100%; border-radius: 2px; background: var(--accent2); }
+
+  .js-finding-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 16px; margin-bottom: 8px;
+    border-left: 3px solid var(--high);
+  }
+  .js-finding-card.critical { border-left-color: var(--critical); }
+  .js-finding-card.high { border-left-color: var(--high); }
+  .js-finding-card.medium { border-left-color: var(--medium); }
+  code {
+    background: var(--surface2); padding: 1px 6px; border-radius: 3px;
+    font-family: var(--font); font-size: 11px; color: var(--accent);
+    word-break: break-all;
+  }
+
+  .footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 24px 40px; text-align: center;
+    color: var(--text2); font-size: 11px;
+  }
+  .footer strong { color: var(--accent); }
+
+  @media (max-width: 768px) {
+    .header { padding: 24px; }
+    .header-meta { gap: 20px; }
+    .risk-badge { position: static; margin-top: 20px; }
+    .sev-grid { grid-template-columns: repeat(3, 1fr); }
+    .container { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="risk-badge {{ risk_level }}">
+    <span class="risk-badge-score" style="color: var(--{{ risk_level }})">{{ "%.1f"|format(result.risk_score) }}</span>
+    <span class="risk-badge-label" style="color: var(--{{ risk_level }})">RISK</span>
+  </div>
+  <div class="logo">PHANTOM-X</div>
+  <div class="tagline">Advanced Attack Surface Discovery &amp; Security Intelligence Framework</div>
+  <div class="header-meta">
+    <div class="meta-item">
+      <span class="meta-label">Target</span>
+      <span class="meta-value">{{ result.target.domain }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Scan ID</span>
+      <span class="meta-value" style="color:var(--text2); font-size:11px">{{ result.scan_id }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Started</span>
+      <span class="meta-value" style="color:var(--text2); font-size:12px">{{ result.started_at.strftime('%Y-%m-%d %H:%M UTC') if result.started_at else 'N/A' }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Duration</span>
+      <span class="meta-value" style="color:var(--text2); font-size:12px">{{ "%.0fs"|format(result.duration) if result.duration else 'N/A' }}</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">Status</span>
+      <span class="meta-value">{{ result.status.value.upper() }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Summary Stats -->
+  <div class="section">
+    <div class="section-title">Attack Surface Summary</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number">{{ result.subdomains|length }}</div>
+        <div class="stat-label">Subdomains</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ result.endpoints|length }}</div>
+        <div class="stat-label">Endpoints</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ result.technologies|length }}</div>
+        <div class="stat-label">Technologies</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ result.js_findings|length }}</div>
+        <div class="stat-label">JS Findings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ result.vulnerabilities|length }}</div>
+        <div class="stat-label">Vulnerabilities</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">{{ result.screenshots|length }}</div>
+        <div class="stat-label">Screenshots</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vulnerability Severity Breakdown -->
+  <div class="section">
+    <div class="section-title">Vulnerability Severity Distribution</div>
+    <div class="sev-grid">
+      {% for sev in ['critical','high','medium','low','info'] %}
+      <div class="sev-card {{ sev }}">
+        <div class="sev-count">{{ vuln_counts.get(sev, 0) }}</div>
+        <div class="sev-label">{{ sev }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Vulnerabilities -->
+  {% if result.vulnerabilities %}
+  <div class="section">
+    <div class="section-title">Vulnerabilities ({{ result.vulnerabilities|length }})</div>
+    <div class="vuln-list">
+      {% for vuln in result.vulnerabilities %}
+      <div class="vuln-card {{ vuln.severity.value }}">
+        <div class="vuln-header">
+          <span class="vuln-title">{{ vuln.title }}</span>
+          <span class="badge {{ vuln.severity.value }}">{{ vuln.severity.value }}</span>
+          {% if vuln.cvss_score > 0 %}
+          <span class="badge" style="background:rgba(255,255,255,0.05); color:var(--text2); border-color:var(--border)">
+            CVSS {{ "%.1f"|format(vuln.cvss_score) }}
+          </span>
+          {% endif %}
+          {% if vuln.cve_id %}
+          <span class="badge" style="background:rgba(239,68,68,0.1); color:var(--critical); border-color:var(--critical)">{{ vuln.cve_id }}</span>
+          {% endif %}
+        </div>
+        <div class="vuln-url">🔗 {{ vuln.url }}</div>
+        <div class="vuln-desc">{{ vuln.description }}</div>
+        {% if vuln.evidence %}
+        <div class="vuln-detail">
+          <div class="vuln-detail-label">Evidence</div>
+          <div class="vuln-detail-value"><code>{{ vuln.evidence[:200] }}</code></div>
+        </div>
+        {% endif %}
+        {% if vuln.remediation %}
+        <div class="vuln-detail">
+          <div class="vuln-detail-label">Remediation</div>
+          <div class="vuln-detail-value">{{ vuln.remediation }}</div>
+        </div>
+        {% endif %}
+        {% if vuln.tags %}
+        <div class="tags">
+          {% for tag in vuln.tags[:6] %}
+          <span class="tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- JavaScript Intelligence -->
+  {% if result.js_findings %}
+  <div class="section">
+    <div class="section-title">JavaScript Intelligence ({{ result.js_findings|length }})</div>
+    {% for finding in result.js_findings[:50] %}
+    <div class="js-finding-card {{ finding.severity.value }}">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px">
+        <span style="font-weight:700; font-size:13px">{{ finding.finding_type }}</span>
+        <span class="badge {{ finding.severity.value }}">{{ finding.severity.value }}</span>
+      </div>
+      <div style="color:var(--text2); font-size:11px; margin-bottom:4px">{{ finding.source_file or finding.url }}</div>
+      <code>{{ finding.value[:150] }}</code>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Technologies -->
+  {% if result.technologies %}
+  <div class="section">
+    <div class="section-title">Technology Stack ({{ result.technologies|length }})</div>
+    <div class="tech-grid">
+      {% for tech in result.technologies %}
+      <div class="tech-card">
+        <div>
+          <div class="tech-name">{{ tech.name }}</div>
+          <div class="tech-version">{% if tech.version %}v{{ tech.version }}{% else %}version unknown{% endif %}</div>
+          <div class="tech-category">{{ tech.category }}</div>
+          <div class="confidence-bar">
+            <div class="confidence-fill" style="width: {{ (tech.confidence * 100)|int }}%"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Subdomains -->
+  {% if result.subdomains %}
+  <div class="section">
+    <div class="section-title">Subdomains ({{ result.subdomains|length }})</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Domain</th>
+            <th>Status</th>
+            <th>IP Addresses</th>
+            <th>HTTP</th>
+            <th>HTTPS</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sub in result.subdomains[:200] %}
+          <tr>
+            <td>{{ sub.domain }}</td>
+            <td>
+              <span class="alive-dot {{ 'yes' if sub.is_alive else 'no' }}"></span>
+              {{ 'ALIVE' if sub.is_alive else 'DEAD' }}
+            </td>
+            <td>{{ sub.ip_addresses[:2]|join(', ') if sub.ip_addresses else '—' }}</td>
+            <td>{{ sub.http_status or '—' }}</td>
+            <td>{{ sub.https_status or '—' }}</td>
+            <td>{{ sub.source }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Endpoints -->
+  {% if result.endpoints %}
+  <div class="section">
+    <div class="section-title">Discovered Endpoints ({{ result.endpoints|length }} total, showing 100)</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>URL</th>
+            <th>Method</th>
+            <th>Type</th>
+            <th>Parameters</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ep in result.endpoints[:100] %}
+          <tr>
+            <td>{{ ep.url[:100] }}{% if ep.url|length > 100 %}…{% endif %}</td>
+            <td><code>{{ ep.method }}</code></td>
+            <td>{{ ep.endpoint_type.value }}</td>
+            <td>{{ ep.parameters[:3]|join(', ') if ep.parameters else '—' }}</td>
+            <td>{{ ep.status_code or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<div class="footer">
+  Generated by <strong>PHANTOM-X</strong> — Advanced Attack Surface Discovery &amp; Security Intelligence Framework<br>
+  For authorized use only. {{ result.completed_at.strftime('%Y-%m-%d %H:%M:%S UTC') if result.completed_at else '' }}
+</div>
+
+</body>
+</html>

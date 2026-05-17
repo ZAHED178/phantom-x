@@ -1,0 +1,74 @@
+# PHANTOM-X Configuration File
+# Advanced Attack Surface Discovery & Security Intelligence Framework
+# Edit this file to customize your scan settings
+
+general:
+  threads: 50
+  timeout: 30
+  rate_limit: 100
+  user_agent: "PHANTOM-X/1.0 Security Assessment Framework"
+  max_redirects: 10
+  verify_ssl: false
+
+recon:
+  subdomain_tools:
+    - subfinder
+    - amass
+  dns_resolvers:
+    - 8.8.8.8
+    - 1.1.1.1
+    - 9.9.9.9
+  enable_brute: false
+  ports:
+    - 80
+    - 443
+    - 8080
+    - 8443
+    - 8000
+    - 8888
+    - 3000
+    - 5000
+  http_probe: true
+
+crawler:
+  max_depth: 5
+  max_pages: 1000
+  js_rendering: true
+  screenshot: true
+  follow_robots: false
+  extract_js: true
+  extract_forms: true
+  playwright_timeout: 30000
+
+analysis:
+  js_analysis: true
+  param_discovery: true
+  tech_fingerprint: true
+  header_analysis: true
+
+vuln:
+  nuclei_enabled: true
+  nikto_enabled: false
+  custom_checks: true
+  nuclei_templates:
+    - cves
+    - exposures
+    - misconfiguration
+    - technologies
+  severity:
+    - critical
+    - high
+    - medium
+    - low
+    - info
+
+reporting:
+  formats:
+    - html
+    - json
+    - markdown
+  include_screenshots: true
+  include_graph: true
+
+storage:
+  keep_history: true

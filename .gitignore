@@ -1,0 +1,54 @@
+# PHANTOM-X .gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Output (scan results — don't commit)
+output/
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+logs/
+
+# Screenshots
+screenshots/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Playwright
+playwright/.local-browsers/
+
+# Secrets / Config with credentials
+.env
+.env.*
+config/local.yaml
+config/secrets.yaml
+
+# Reports (optional — you may want these)
+# output/reports/
